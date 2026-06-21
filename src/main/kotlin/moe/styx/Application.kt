@@ -95,6 +95,7 @@ fun Application.module() {
         favourites()
         watched()
         watch()
+        imageFile()
 
         heartbeat()
 
