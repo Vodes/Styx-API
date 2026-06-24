@@ -52,7 +52,7 @@ fun Route.download() {
 
 private suspend fun getBuildForPlatform(platform: String, version: String? = null, call: ApplicationCall): File? {
     val buildDir = File(
-        if (platform.contains("android", true))
+        if (platform.contains("android", true) || platform.startsWith("i", ignoreCase = true))
             UnifiedConfig.current.base.androidBuildDir() else UnifiedConfig.current.base.buildDir()
     )
     if (!buildDir.exists()) {

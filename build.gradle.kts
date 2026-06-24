@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "moe.styx"
-version = "0.5.1"
+version = "0.5.3"
 
 application {
     mainClass.set("moe.styx.ApplicationKt")
