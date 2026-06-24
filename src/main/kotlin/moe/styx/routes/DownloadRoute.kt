@@ -105,6 +105,12 @@ private suspend fun getBuildForPlatform(platform: String, version: String? = nul
                 .find { it.isFile && it.extension eqI "apk" && it.name.contains("universal") }
                 .also { if (it == null) call.respond(HttpStatusCode.NotFound) }
         }
+
+        "ipa", "iphone", "ios" -> {
+            return versionDir.walkTopDown()
+                .find { it.isFile && it.extension eqI "ipa" && it.name.contains("ios") }
+                .also { if (it == null) call.respond(HttpStatusCode.NotFound) }
+        }
     }
     call.respondStyx(HttpStatusCode.BadRequest, "Invalid platform requested.")
     return null
