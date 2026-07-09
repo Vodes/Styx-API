@@ -24,10 +24,37 @@ fun Route.mpvRoute() {
         }
         call.respondFile(latest)
     }
+
+    get("/mpv/v2") {
+        val latest = latestMpvV2Bundle()
+        if (latest == null) {
+            call.respond(HttpStatusCode.NotFound)
+            return@get
+        }
+        call.respond(HttpStatusCode.OK, latest.name)
+    }
+
+    get("/mpv/v2/download") {
+        val latest = latestMpvV2Bundle()
+        if (latest == null) {
+            call.respond(HttpStatusCode.NotFound)
+            return@get
+        }
+        call.respondFile(latest)
+    }
 }
 
 private fun latestMpvBundle(): File? {
     val folder = File(UnifiedConfig.current.base.mpvDir())
+    val list = folder.listFiles()?.sortedBy { it.name }
+    if (!folder.exists() || !folder.isDirectory || list.isNullOrEmpty()) {
+        return null
+    }
+    return list.last()
+}
+
+private fun latestMpvV2Bundle(): File? {
+    val folder = File(UnifiedConfig.current.base.mpvDir(), "v2")
     val list = folder.listFiles()?.sortedBy { it.name }
     if (!folder.exists() || !folder.isDirectory || list.isNullOrEmpty()) {
         return null
