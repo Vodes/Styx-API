@@ -46,7 +46,7 @@ fun Route.mpvRoute() {
 
 private fun latestMpvBundle(): File? {
     val folder = File(UnifiedConfig.current.base.mpvDir())
-    val list = folder.listFiles()?.sortedBy { it.name }
+    val list = folder.listFiles()?.filterNot { it.isDirectory }?.sortedBy { it.name }
     if (!folder.exists() || !folder.isDirectory || list.isNullOrEmpty()) {
         return null
     }
@@ -55,7 +55,7 @@ private fun latestMpvBundle(): File? {
 
 private fun latestMpvV2Bundle(): File? {
     val folder = File(UnifiedConfig.current.base.mpvDir(), "v2")
-    val list = folder.listFiles()?.sortedBy { it.name }
+    val list = folder.listFiles()?.filterNot { it.isDirectory }?.sortedBy { it.name }
     if (!folder.exists() || !folder.isDirectory || list.isNullOrEmpty()) {
         return null
     }
