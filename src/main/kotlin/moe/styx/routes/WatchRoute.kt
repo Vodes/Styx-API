@@ -5,6 +5,7 @@ import io.ktor.server.application.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import moe.styx.respondStyx
+import moe.styx.routes.watch.TRAFFIC_DEVICE_HEADER
 import java.io.File
 
 fun Route.watch() {
@@ -26,6 +27,8 @@ fun Route.watch() {
             HttpHeaders.ContentDisposition,
             ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileName, file.name).toString()
         )
+        call.response.header("X-Accel-Buffering", "no")
+        call.response.header(TRAFFIC_DEVICE_HEADER, device.GUID)
         call.respondFile(file)
     }
 }

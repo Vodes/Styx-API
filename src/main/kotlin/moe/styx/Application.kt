@@ -19,8 +19,12 @@ import moe.styx.common.util.Log
 import moe.styx.db.DBClient
 import moe.styx.misc.startParsing
 import moe.styx.routes.*
+import moe.styx.routes.watch.WatchTrafficHandler
+import moe.styx.routes.watch.checkTrafficBuffers
 import moe.styx.tasks.startTasks
 import java.io.File
+
+const val USE_NGINX_TRAFFIC_ENV = "STYX_USE_NGINX_TRAFFIC"
 
 var secretsFile: File = File("SECRETS")
 
@@ -49,12 +53,29 @@ fun <T> transaction(block: () -> T): T = dbClient.transaction { block() }
 fun main() {
     loadDBConfig()
     startTasks()
-    startParsing()
+
+    val useNginxTraffic = System.getenv(USE_NGINX_TRAFFIC_ENV).equals("true", ignoreCase = true)
+    if (useNginxTraffic) {
+        Log.i { "Using legacy Nginx log parsing for watch traffic ($USE_NGINX_TRAFFIC_ENV=true)." }
+        startParsing()
+    } else {
+        Log.i { "Using native Netty watch traffic tracking." }
+    }
 
     embeddedServer(
         Netty,
-        host = UnifiedConfig.current.apiConfig.serveHost(),
-        port = UnifiedConfig.current.apiConfig.servePort,
+        environment = applicationEnvironment {},
+        configure = {
+            connector {
+                host = UnifiedConfig.current.apiConfig.serveHost()
+                port = UnifiedConfig.current.apiConfig.servePort
+            }
+            channelPipelineConfig = {
+                if (get("http1") != null) {
+                    addBefore("http1", "watchTrafficTracker", WatchTrafficHandler(recordTraffic = !useNginxTraffic))
+                }
+            }
+        },
         module = Application::module
     ).start(wait = true)
 }
@@ -82,7 +103,10 @@ fun Application.module() {
     }
     install(AutoHeadResponse)
     install(Sessions)
-    //install(trafficPlugin)
+
+    monitor.subscribe(ApplicationStopped) {
+        checkTrafficBuffers()
+    }
 
     routing {
         deviceLogin()

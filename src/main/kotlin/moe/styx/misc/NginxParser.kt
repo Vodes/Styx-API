@@ -52,7 +52,7 @@ fun startParsing() {
                 if (timestamp < apiState.lastUpdatedTraffic)
                     continue
 
-                addTraffic(device, traffic)
+                addTraffic(device.GUID, traffic)
             }
             transaction { APIStateTable.setToNow() }
             delay(30000)

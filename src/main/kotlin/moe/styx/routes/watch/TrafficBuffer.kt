@@ -1,81 +1,66 @@
 package moe.styx.routes.watch
 
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
-import moe.styx.common.data.Device
-import moe.styx.common.extension.toBoolean
+import moe.styx.common.util.Log
 import moe.styx.db.tables.DeviceTrafficTable
 import moe.styx.transaction
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.jdbc.upsert
+import java.sql.SQLException
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
 
-private var deviceList = mutableListOf<DeviceTrafficBuffer>()
+private const val PG_FOREIGN_KEY_VIOLATION = "23503"
 
-data class DeviceTrafficBuffer(val device: Device, var bytes: Long, var lastUpdated: Long)
+private val trafficBuffers = ConcurrentHashMap<String, Long>()
 
-fun containsDevice(device: Device): DeviceTrafficBuffer? {
-    for (d in deviceList) {
-        if (d.device.GUID == device.GUID)
-            return d
-    }
-
-    return null
+fun addTraffic(deviceId: String, bytes: Long) {
+    if (bytes <= 0L) return
+    trafficBuffers.merge(deviceId, bytes, Long::plus)
 }
 
-fun addTraffic(device: Device, bytes: Long) {
-    val now = Clock.System.now().epochSeconds
-    val buf = containsDevice(device)
-    if (buf == null) {
-        deviceList.add(DeviceTrafficBuffer(device, bytes, now))
-    } else {
-        buf.bytes += bytes
-    }
-}
-
-fun checkTrafficBuffers() {
-    val now = Clock.System.now().epochSeconds
-    val markedForRemoval = mutableListOf<DeviceTrafficBuffer>()
-    try {
-        for (d in deviceList) {
-            if (d.lastUpdated + 10 < now) {
-                runCatching {
-                    if (syncTrafficToDB(d))
-                        d.bytes = 0
-                }.onFailure {
-                    println("Failed to sync traffic for device ID: ${d.device.GUID} (${d.device.name})")
-                    markedForRemoval.add(d)
-                }
+fun checkTrafficBuffers(
+    nowProvider: () -> LocalDateTime = { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
+    persist: (deviceId: String, bytes: Long, date: LocalDateTime) -> Unit = ::syncTrafficToDB
+) {
+    val now = nowProvider()
+    for (deviceId in trafficBuffers.keys.toList()) {
+        val pending = trafficBuffers.remove(deviceId) ?: continue
+        if (pending <= 0L) continue
+        runCatching {
+            persist(deviceId, pending, now)
+        }.onFailure { err ->
+            if (err.isForeignKeyViolation()) {
+                Log.w { "Dropping traffic for missing/deleted device ID: $deviceId ($pending bytes)" }
+            } else {
+                Log.e(exception = err) { "Failed to sync traffic for device ID: $deviceId; re-queuing $pending bytes" }
+                addTraffic(deviceId, pending)
             }
         }
-    } catch (_: Exception) {
-    }
-    markedForRemoval.forEach { rem ->
-        deviceList.removeIf { it.device.GUID == rem.device.GUID }
     }
 }
 
-fun syncTrafficToDB(buffer: DeviceTrafficBuffer): Boolean {
-    val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-    return transaction {
-        val existing =
-            DeviceTrafficTable.select(DeviceTrafficTable.bytes)
-                .where {
-                    DeviceTrafficTable.deviceID eq buffer.device.GUID and
-                            (DeviceTrafficTable.year eq now.year) and
-                            (DeviceTrafficTable.month eq now.month.number) and
-                            (DeviceTrafficTable.day eq now.day)
-                }.toList().firstOrNull()
-
-        DeviceTrafficTable.upsert {
-            it[deviceID] = buffer.device.GUID
+private fun syncTrafficToDB(deviceId: String, pendingBytes: Long, now: LocalDateTime) {
+    transaction {
+        DeviceTrafficTable.upsert(
+            onUpdate = {
+                it[DeviceTrafficTable.bytes] = DeviceTrafficTable.bytes + insertValue(DeviceTrafficTable.bytes)
+            }
+        ) {
+            it[deviceID] = deviceId
             it[year] = now.year
             it[month] = now.month.number
             it[day] = now.day
-            it[bytes] = existing?.let { it[bytes] + buffer.bytes } ?: buffer.bytes
+            it[bytes] = pendingBytes
         }
-    }.insertedCount.toBoolean()
+    }
+}
+
+private fun Throwable.isForeignKeyViolation(): Boolean {
+    return generateSequence(this) { it.cause }
+        .filterIsInstance<SQLException>()
+        .any { it.sqlState == PG_FOREIGN_KEY_VIOLATION }
 }
