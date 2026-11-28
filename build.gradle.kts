@@ -1,11 +1,11 @@
-val ktorVersion: String by project
-val logbackVersion: String by project
-val brotliVersion: String by project
+val ktorVersion = providers.gradleProperty("ktorVersion").get()
+val logbackVersion = providers.gradleProperty("logbackVersion").get()
+val brotliVersion = providers.gradleProperty("brotliVersion").get()
 
 plugins {
-    kotlin("jvm") version "2.3.20"
-    id("io.ktor.plugin") version "3.5.0"
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.3.20"
+    kotlin("jvm") version "2.4.21"
+    id("io.ktor.plugin") version "3.6.2"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
 }
 
 group = "moe.styx"
@@ -26,8 +26,8 @@ repositories {
 
 dependencies {
     implementation(kotlin("stdlib-jdk8"))
-    implementation("moe.styx:styx-db:0.6.2")
-    implementation("moe.styx:styx-lib-mal:0.0.3")
+    implementation("moe.styx:styx-db:0.6.3")
+    implementation("moe.styx:styx-lib-mal:0.0.4")
 
     // Ktor
     implementation("io.ktor:ktor-server-core-jvm:$ktorVersion")
@@ -48,8 +48,8 @@ dependencies {
     implementation("ch.qos.logback:logback-classic:$logbackVersion")
 
     // Misc
-    implementation("io.github.z4kn4fein:semver:2.0.0")
-    implementation("org.postgresql:postgresql:42.7.7")
+    implementation("io.github.z4kn4fein:semver:3.1.0")
+    implementation("org.postgresql:postgresql:42.7.15")
 
     // Brotli
 //    implementation("com.aayushatharva.brotli4j:brotli4j:$brotliVersion")
