@@ -41,7 +41,9 @@ val dbClient by lazy {
 fun loadDBConfig() {
     secretsFile = File(UnifiedConfig.configFile.parentFile, "SECRETS")
     if (!secretsFile.exists() || secretsFile.readText().isBlank()) {
-        println("Make sure you have a secrets file in your API directory.\nThis should contain all valid app-secrets for auth. Separated by a newline.")
+        println(
+            "Make sure you have a secrets file in your API directory.\nThis should contain all valid app-secrets for auth. Separated by a newline."
+        )
     }
 
     dbClient.transaction { dbClient.createTables() }

@@ -13,9 +13,7 @@ suspend inline fun ApplicationCall.respondStyx(status: HttpStatusCode, message: 
     respond(ApiResponse(status.value, message, silent))
 }
 
-fun HttpStatusCode.makeResponse(message: String, silent: Boolean = false): ApiResponse {
-    return ApiResponse(this.value, message, silent)
-}
+fun HttpStatusCode.makeResponse(message: String, silent: Boolean = false): ApiResponse = ApiResponse(this.value, message, silent)
 
 fun ApplicationCall.fetchIP(): String {
     var ip = request.origin.remoteAddress

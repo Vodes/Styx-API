@@ -66,7 +66,8 @@ fun Route.media() {
 
         call.respond(
             HttpStatusCode.OK,
-            transaction { CategoryTable.query { selectAll().orderBy(isSeries to SortOrder.DESC, sort to SortOrder.DESC).toList() } })
+            transaction { CategoryTable.query { selectAll().orderBy(isSeries to SortOrder.DESC, sort to SortOrder.DESC).toList() } }
+        )
     }
 }
 
@@ -195,7 +196,9 @@ fun Route.watched() {
             }
         }
         transaction {
-            queuedChanges.toRemove.forEach { mediaWatched -> MediaWatchedTable.deleteWhere { userID eq user.GUID and (entryID eq mediaWatched.entryID) } }
+            queuedChanges.toRemove.forEach { mediaWatched ->
+                MediaWatchedTable.deleteWhere { userID eq user.GUID and (entryID eq mediaWatched.entryID) }
+            }
         }
         call.respondStyx(HttpStatusCode.OK, "")
     }
@@ -227,13 +230,11 @@ fun Route.userMediaPrefs() {
     }
 }
 
-suspend inline fun <reified T> ApplicationCall.receiveGenericContent(form: Parameters, formParam: String = "content"): T? {
-    return runCatching {
-        json.decodeFromString<T>(form[formParam]!!)
-    }.onFailure {
-        respondStyx(HttpStatusCode.BadRequest, "Could not find valid form entry for the '${T::class.simpleName}' type.")
-    }.getOrNull()
-}
+suspend inline fun <reified T> ApplicationCall.receiveGenericContent(form: Parameters, formParam: String = "content"): T? = runCatching {
+    json.decodeFromString<T>(form[formParam]!!)
+}.onFailure {
+    respondStyx(HttpStatusCode.BadRequest, "Could not find valid form entry for the '${T::class.simpleName}' type.")
+}.getOrNull()
 
 suspend fun checkMedia(id: String?, call: ApplicationCall): Media? {
     if (id.isNullOrBlank()) {
@@ -270,13 +271,9 @@ suspend fun checkMediaEntry(id: String?, call: ApplicationCall): MediaEntry? {
     return entry
 }
 
-suspend fun checkToken(token: String?, call: ApplicationCall): Boolean {
-    return checkTokenUser(token, call) != null
-}
+suspend fun checkToken(token: String?, call: ApplicationCall): Boolean = checkTokenUser(token, call) != null
 
-suspend fun checkTokenUser(token: String?, call: ApplicationCall): User? {
-    return checkTokenDeviceUser(token, call).first
-}
+suspend fun checkTokenUser(token: String?, call: ApplicationCall): User? = checkTokenDeviceUser(token, call).first
 
 suspend fun checkTokenDeviceUser(token: String?, call: ApplicationCall, login: Boolean = false, watch: Boolean = false): Pair<User?, Device?> {
     if (token.isNullOrBlank())

@@ -18,7 +18,10 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 
 val watchTrafficRegex =
-    "\\[(?<timestamp>\\d{2}\\/\\w{3}\\/\\d{4}:\\d{2}:\\d{2}:\\d{2} (?:\\+|\\-)\\d+)\\] \\\"GET \\/watch\\/(?<media>.+?)?token=(?<token>.+?) HTTP\\/\\d\\.\\d\" (?<code>2\\d+) (?<bytes>\\d+)".toRegex(
+    (
+        "\\[(?<timestamp>\\d{2}\\/\\w{3}\\/\\d{4}:\\d{2}:\\d{2}:\\d{2} (?:\\+|\\-)\\d+)\\] " +
+            "\\\"GET \\/watch\\/(?<media>.+?)?token=(?<token>.+?) HTTP\\/\\d\\.\\d\" (?<code>2\\d+) (?<bytes>\\d+)"
+        ).toRegex(
         RegexOption.IGNORE_CASE
     )
 

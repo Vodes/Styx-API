@@ -59,8 +59,6 @@ private fun syncTrafficToDB(deviceId: String, pendingBytes: Long, now: LocalDate
     }
 }
 
-private fun Throwable.isForeignKeyViolation(): Boolean {
-    return generateSequence(this) { it.cause }
-        .filterIsInstance<SQLException>()
-        .any { it.sqlState == PG_FOREIGN_KEY_VIOLATION }
-}
+private fun Throwable.isForeignKeyViolation(): Boolean = generateSequence(this) { it.cause }
+    .filterIsInstance<SQLException>()
+    .any { it.sqlState == PG_FOREIGN_KEY_VIOLATION }

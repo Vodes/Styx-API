@@ -23,7 +23,6 @@ private val jsonNoDefaultsPretty = Json(json) {
     prettyPrint = true
 }
 
-
 @Serializable
 data class DiscordMessage(
     val content: String? = null,
@@ -50,7 +49,8 @@ fun logNewDevice(ip: String, user: User, deviceInfo: DeviceInfo) = launchThreade
     if (logWebhook.isBlank())
         return@launchThreaded
     sendEmbedToUrl(
-        logWebhook, DiscordMessage(
+        logWebhook,
+        DiscordMessage(
             embeds = listOf(
                 DiscordEmbed(
                     title = "New device registered",
@@ -73,7 +73,8 @@ fun logDeviceChanges(ip: String, user: User, oldDevice: DeviceInfo, newDevice: D
     if (logWebhook.isBlank())
         return@launchThreaded
     sendEmbedToUrl(
-        logWebhook, DiscordMessage(
+        logWebhook,
+        DiscordMessage(
             embeds = listOf(
                 DiscordEmbed(
                     title = "Hardware changed!",

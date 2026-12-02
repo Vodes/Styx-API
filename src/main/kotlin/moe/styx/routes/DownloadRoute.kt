@@ -66,7 +66,6 @@ private suspend fun getBuildForPlatform(platform: String, version: String? = nul
     else buildDir.listFiles()?.filter { it.isDirectory && it.name.toVersionOrNull(false)?.isPreRelease == false }
         ?.maxBy { it.name.toVersionOrNull(false) ?: "0.0.0".toVersion() }
 
-
     if (versionDir == null) {
         call.respondStyx(
             HttpStatusCode.NotFound,

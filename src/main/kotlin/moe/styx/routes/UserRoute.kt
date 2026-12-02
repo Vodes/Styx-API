@@ -60,9 +60,9 @@ fun Route.deviceLogin() {
                 LogTable.upsertItem(newLog)
                 if (lastLog != null && !lastLog.content.isNullOrBlank()) {
                     val lastDeviceInfo = json.decodeFromString<IPDeviceEntry>(lastLog.content!!).deviceInfo
-                    if (!deviceInfo.cpu.equals(lastDeviceInfo.cpu, ignoreCase = true)
-                        || !deviceInfo.gpu.equals(lastDeviceInfo.gpu, ignoreCase = true)
-                        || !deviceInfo.model.equals(lastDeviceInfo.model, ignoreCase = true)
+                    if (!deviceInfo.cpu.equals(lastDeviceInfo.cpu, ignoreCase = true) ||
+                        !deviceInfo.gpu.equals(lastDeviceInfo.gpu, ignoreCase = true) ||
+                        !deviceInfo.model.equals(lastDeviceInfo.model, ignoreCase = true)
                     ) {
                         logDeviceChanges(ip, user, lastDeviceInfo, deviceInfo)
                     }
@@ -104,8 +104,10 @@ fun Route.deviceCreate() {
             return@post
 
         val unregisteredDevice = UnregisteredDevice(
-            UUID.randomUUID().toString().uppercase(), deviceInfo.copy(appSecret = ""),
-            Clock.System.now().epochSeconds + 70, Random.nextInt(100000, 999999)
+            UUID.randomUUID().toString().uppercase(),
+            deviceInfo.copy(appSecret = ""),
+            Clock.System.now().epochSeconds + 70,
+            Random.nextInt(100000, 999999)
         )
 
         if (transaction { UnregisteredDeviceTable.upsertItem(unregisteredDevice) }.insertedCount.toBoolean()) {
@@ -186,4 +188,3 @@ private fun createLoginResponse(device: Device, user: User, first: Boolean = fal
         user.malData
     )
 }
-

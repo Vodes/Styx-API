@@ -20,13 +20,12 @@ import kotlin.time.Clock
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
-
 enum class Tasks(val seconds: Int, val run: () -> Unit, val initialWait: Int = 5) {
 
     CLEAN_UNREGISTERED(20, { cleanUnregistered() }, 10),
 
     REMOVE_DEV_DEVICES(120, { removeDevDevices() }, 10),
-    
+
     REMOVE_WEB_TEMP_STUFF(120, { removeExpiredWebTokens() }, 10),
 
     BACKUP_DATABASE(86400, { println("Wew") }),
@@ -122,7 +121,7 @@ private fun deleteUnusedData() {
         Log.i { "Deleted unused images: $deletedImages" }
 }
 
-//private fun springCleaning() {
+// private fun springCleaning() {
 //    getDBClient().executeAndClose {
 //        val entries = getEntries()
 //        val mediaList = getMedia()
@@ -170,4 +169,4 @@ private fun deleteUnusedData() {
 //                        "Deleted unused images: $deletedImages\n"
 //            )
 //    }
-//}
+// }
