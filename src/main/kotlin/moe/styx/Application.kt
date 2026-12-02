@@ -13,16 +13,20 @@ import io.ktor.server.plugins.defaultheaders.*
 import io.ktor.server.plugins.partialcontent.*
 import io.ktor.server.routing.*
 import io.ktor.server.sessions.*
+import io.ktor.server.websocket.*
+import kotlinx.coroutines.runBlocking
 import moe.styx.common.config.UnifiedConfig
 import moe.styx.common.json
 import moe.styx.common.util.Log
 import moe.styx.db.DBClient
+import moe.styx.gateway.GatewayRegistry
 import moe.styx.misc.startParsing
 import moe.styx.routes.*
 import moe.styx.routes.watch.WatchTrafficHandler
 import moe.styx.routes.watch.checkTrafficBuffers
 import moe.styx.tasks.startTasks
 import java.io.File
+import kotlin.time.Duration.Companion.seconds
 
 const val USE_NGINX_TRAFFIC_ENV = "STYX_USE_NGINX_TRAFFIC"
 
@@ -105,8 +109,15 @@ fun Application.module() {
     }
     install(AutoHeadResponse)
     install(Sessions)
+    install(WebSockets) {
+        pingPeriod = 20.seconds
+        timeout = 15.seconds
+        maxFrameSize = 64 * 1024L
+        masking = false
+    }
 
     monitor.subscribe(ApplicationStopped) {
+        runBlocking { GatewayRegistry.shared.shutdown() }
         checkTrafficBuffers()
     }
 
@@ -123,6 +134,7 @@ fun Application.module() {
         watch()
         imageFile()
 
+        gateway()
         heartbeat()
 
         changes()

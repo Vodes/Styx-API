@@ -19,7 +19,7 @@ ktlint {
 }
 
 group = "moe.styx"
-version = "0.6.0"
+version = "0.6.1"
 
 application {
     mainClass.set("moe.styx.ApplicationKt")
@@ -36,6 +36,7 @@ repositories {
 
 dependencies {
     implementation(kotlin("stdlib-jdk8"))
+    implementation("moe.styx:styx-common:0.7.2")
     implementation("moe.styx:styx-db:0.6.3")
     implementation("moe.styx:styx-lib-mal:0.0.4")
 
@@ -60,6 +61,10 @@ dependencies {
     // Misc
     implementation("io.github.z4kn4fein:semver:3.1.0")
     implementation("org.postgresql:postgresql:42.7.15")
+
+    testImplementation(kotlin("test"))
+    testImplementation("io.ktor:ktor-server-test-host-jvm:$ktorVersion")
+    testImplementation("io.ktor:ktor-client-websockets-jvm:$ktorVersion")
 
     // Brotli
 //    implementation("com.aayushatharva.brotli4j:brotli4j:$brotliVersion")

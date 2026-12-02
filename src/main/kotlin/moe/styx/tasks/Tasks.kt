@@ -1,11 +1,13 @@
 package moe.styx.tasks
 
+import kotlinx.coroutines.runBlocking
 import moe.styx.common.config.UnifiedConfig
 import moe.styx.common.extension.currentUnixSeconds
 import moe.styx.common.extension.eqI
 import moe.styx.common.extension.toBoolean
 import moe.styx.common.util.Log
 import moe.styx.db.tables.*
+import moe.styx.gateway.GatewayRegistry
 import moe.styx.libs.mal.NoRefreshMALClient
 import moe.styx.routes.watch.checkTrafficBuffers
 import moe.styx.transaction
@@ -31,6 +33,17 @@ enum class Tasks(val seconds: Int, val run: () -> Unit, val initialWait: Int = 5
     BACKUP_DATABASE(86400, { println("Wew") }),
 
     SYNC_TRAFFIC(15, { checkTrafficBuffers() }, 10),
+
+    SWEEP_LEGACY_PRESENCE(
+        15,
+        {
+            runBlocking {
+                GatewayRegistry.shared.sweepExpiredLegacy()
+                GatewayRegistry.shared.disconnectExpiredSessions()
+            }
+        },
+        15
+    ),
 
     UPDATE_MAL_TOKENS(86400, { updateRefreshTokens() }, 30),
 

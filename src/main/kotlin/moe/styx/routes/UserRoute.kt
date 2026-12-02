@@ -13,6 +13,7 @@ import moe.styx.common.extension.toBoolean
 import moe.styx.common.json
 import moe.styx.common.util.launchGlobal
 import moe.styx.db.tables.*
+import moe.styx.gateway.GatewayRegistry
 import moe.styx.misc.logDeviceChanges
 import moe.styx.misc.logNewDevice
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -79,6 +80,7 @@ fun Route.deviceLogin() {
         if (device == null || user == null)
             return@post
 
+        GatewayRegistry.shared.disconnectDevice(device.GUID, "Logged out")
         val activeUsers = transaction { ActiveUserTable.query { selectAll().toList() } }
 
         launchGlobal {

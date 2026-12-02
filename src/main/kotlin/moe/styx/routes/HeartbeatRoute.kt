@@ -7,12 +7,12 @@ import moe.styx.common.data.ActiveUser
 import moe.styx.common.data.ClientHeartbeat
 import moe.styx.common.json
 import moe.styx.db.tables.ActiveUserTable
+import moe.styx.gateway.GatewayRegistry
 import moe.styx.respondStyx
 import moe.styx.transaction
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.time.Clock
 
-fun Route.heartbeat() {
+fun Route.heartbeat(registry: GatewayRegistry = GatewayRegistry.shared) {
     post("/heartbeat") {
         val form = call.receiveParameters()
         val token = form["token"]
@@ -22,20 +22,26 @@ fun Route.heartbeat() {
         if (user == null || device == null)
             return@post
 
-        val activeUsers = transaction {
+        val sanitizedActivity = clientHeartbeat.mediaActivity?.takeIf { it.mediaEntry.isNotBlank() }
+        transaction {
             val now = Clock.System.now().epochSeconds
-            val thisUser =
-                ActiveUser(
-                    user,
-                    device.GUID,
-                    device.deviceInfo.type,
-                    now,
-                    clientHeartbeat.mediaActivity?.takeIf { it.mediaEntry.isNotBlank() },
-                    clientHeartbeat.listeningTo
-                )
+            val thisUser = ActiveUser(
+                user,
+                device.GUID,
+                device.deviceInfo.type,
+                now,
+                sanitizedActivity,
+                clientHeartbeat.listeningTo
+            )
             ActiveUserTable.upsertItem(thisUser)
-            ActiveUserTable.query { selectAll().toList() }.filter { (it.lastPing ?: -1) > (now - 45) }
         }
+
+        val activeUsers = registry.recordLegacyHeartbeat(
+            user = user,
+            device = device,
+            mediaActivity = sanitizedActivity,
+            listeningTo = clientHeartbeat.listeningTo
+        )
         call.respondStyx(HttpStatusCode.OK, json.encodeToString(activeUsers), true)
     }
 }

@@ -271,13 +271,17 @@ suspend fun checkMediaEntry(id: String?, call: ApplicationCall): MediaEntry? {
     return entry
 }
 
-suspend fun checkToken(token: String?, call: ApplicationCall): Boolean = checkTokenUser(token, call) != null
+sealed interface TokenAuthResult {
+    data class Authenticated(val user: User, val device: Device) : TokenAuthResult
+    data object MissingToken : TokenAuthResult
+    data class Unauthorized(val reason: String) : TokenAuthResult
+    data object Banned : TokenAuthResult
+}
 
-suspend fun checkTokenUser(token: String?, call: ApplicationCall): User? = checkTokenDeviceUser(token, call).first
-
-suspend fun checkTokenDeviceUser(token: String?, call: ApplicationCall, login: Boolean = false, watch: Boolean = false): Pair<User?, Device?> {
-    if (token.isNullOrBlank())
-        call.respondStyx(HttpStatusCode.BadRequest, "No token was found in your request.").also { return null to null }
+fun authenticateTokenDeviceUser(token: String?, login: Boolean = false, watch: Boolean = false): TokenAuthResult {
+    if (token.isNullOrBlank()) {
+        return TokenAuthResult.MissingToken
+    }
     val now = currentUnixSeconds()
     val device = if (login) {
         transaction {
@@ -294,21 +298,42 @@ suspend fun checkTokenDeviceUser(token: String?, call: ApplicationCall, login: B
                     it.accessToken == token
             }
         }
-    }
-
-    if (device == null)
-        call.respondStyx(HttpStatusCode.Unauthorized, "No device has been found for this token.").also {
-            return null to null
-        }
+    } ?: return TokenAuthResult.Unauthorized("No device has been found for this token.")
 
     val user = transaction { UserTable.query { selectAll().where { GUID eq device.userID }.toList() } }.firstOrNull()
-    if (user == null)
-        call.respondStyx(HttpStatusCode.Unauthorized, "No user relating to this device has been found.")
+        ?: return TokenAuthResult.Unauthorized("No user relating to this device has been found.")
 
-    if ((user?.permissions ?: 0) < 0) {
-        call.respondStyx(HttpStatusCode.Forbidden, "You are banned.")
-        return null to null
+    if (user.permissions < 0) {
+        return TokenAuthResult.Banned
     }
 
-    return user to device
+    return TokenAuthResult.Authenticated(user, device)
+}
+
+suspend fun checkToken(token: String?, call: ApplicationCall): Boolean = checkTokenUser(token, call) != null
+
+suspend fun checkTokenUser(token: String?, call: ApplicationCall): User? = checkTokenDeviceUser(token, call).first
+
+suspend fun checkTokenDeviceUser(
+    token: String?,
+    call: ApplicationCall,
+    login: Boolean = false,
+    watch: Boolean = false
+): Pair<User?, Device?> = when (val result = authenticateTokenDeviceUser(token, login, watch)) {
+    is TokenAuthResult.Authenticated -> result.user to result.device
+
+    TokenAuthResult.MissingToken -> {
+        call.respondStyx(HttpStatusCode.BadRequest, "No token was found in your request.")
+        null to null
+    }
+
+    is TokenAuthResult.Unauthorized -> {
+        call.respondStyx(HttpStatusCode.Unauthorized, result.reason)
+        null to null
+    }
+
+    TokenAuthResult.Banned -> {
+        call.respondStyx(HttpStatusCode.Forbidden, "You are banned.")
+        null to null
+    }
 }
