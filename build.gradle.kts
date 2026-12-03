@@ -19,7 +19,7 @@ ktlint {
 }
 
 group = "moe.styx"
-version = "0.6.1"
+version = "0.6.2"
 
 application {
     mainClass.set("moe.styx.ApplicationKt")
