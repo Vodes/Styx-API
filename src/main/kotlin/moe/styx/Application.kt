@@ -1,6 +1,7 @@
 package moe.styx
 
 import io.ktor.http.*
+import io.ktor.serialization.kotlinx.cbor.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
@@ -15,6 +16,8 @@ import io.ktor.server.routing.*
 import io.ktor.server.sessions.*
 import io.ktor.server.websocket.*
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.ExperimentalSerializationApi
+import moe.styx.common.cbor
 import moe.styx.common.config.UnifiedConfig
 import moe.styx.common.json
 import moe.styx.common.util.Log
@@ -86,16 +89,22 @@ fun main() {
     ).start(wait = true)
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 fun Application.module() {
     install(Compression) {
         gzip {
             priority = 0.5
-            matchContentType(ContentType.Text.Any, ContentType.Application.Json)
+            matchContentType(ContentType.Text.Any, ContentType.Application.Json, ContentType.Application.Cbor)
         }
         zstd {
             priority = 1.0
             minimumSize(1048)
-            matchContentType(ContentType.Text.Any, ContentType.Application.Json, ContentType.Application.Xml)
+            matchContentType(
+                ContentType.Text.Any,
+                ContentType.Application.Json,
+                ContentType.Application.Cbor,
+                ContentType.Application.Xml
+            )
         }
     }
     install(DefaultHeaders) {
@@ -106,6 +115,7 @@ fun Application.module() {
     }
     install(ContentNegotiation) {
         json(json)
+        cbor(cbor)
     }
     install(AutoHeadResponse)
     install(Sessions)

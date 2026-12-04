@@ -19,7 +19,7 @@ ktlint {
 }
 
 group = "moe.styx"
-version = "0.6.2"
+version = "0.6.3"
 
 application {
     mainClass.set("moe.styx.ApplicationKt")
@@ -36,7 +36,7 @@ repositories {
 
 dependencies {
     implementation(kotlin("stdlib-jdk8"))
-    implementation("moe.styx:styx-common:0.7.2")
+    implementation("moe.styx:styx-common:0.7.3")
     implementation("moe.styx:styx-db:0.6.3")
     implementation("moe.styx:styx-lib-mal:0.0.4")
 
@@ -51,6 +51,7 @@ dependencies {
     implementation("io.ktor:ktor-server-auto-head-response:$ktorVersion")
     implementation("io.ktor:ktor-server-sessions:$ktorVersion")
     implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:$ktorVersion")
+    implementation("io.ktor:ktor-serialization-kotlinx-cbor-jvm:$ktorVersion")
     implementation("io.ktor:ktor-server-call-logging-jvm:$ktorVersion")
     implementation("io.ktor:ktor-server-websockets-jvm:$ktorVersion")
     implementation("io.ktor:ktor-server-netty-jvm:$ktorVersion")

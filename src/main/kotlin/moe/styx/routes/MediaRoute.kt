@@ -15,8 +15,41 @@ import moe.styx.transaction
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import java.io.File
+
+internal fun queryPrioritizedImages(userId: String): List<Image> {
+    val favAddedMax = FavouriteTable.added.max()
+    val mediaIsSeriesMax = MediaTable.isSeries.max()
+    val mediaAddedMax = MediaTable.added.max()
+    return ImageTable
+        .join(MediaTable, JoinType.LEFT, onColumn = ImageTable.GUID, otherColumn = MediaTable.thumbID)
+        .join(
+            FavouriteTable,
+            JoinType.LEFT,
+            additionalConstraint = {
+                (FavouriteTable.mediaID eq MediaTable.GUID) and (FavouriteTable.userID eq userId)
+            }
+        )
+        .select(ImageTable.columns)
+        .groupBy(*ImageTable.columns.toTypedArray())
+        .orderBy(
+            favAddedMax to SortOrder.DESC_NULLS_LAST,
+            mediaIsSeriesMax to SortOrder.DESC_NULLS_LAST,
+            mediaAddedMax to SortOrder.DESC_NULLS_LAST
+        )
+        .map {
+            Image(
+                it[ImageTable.GUID],
+                it[ImageTable.hasWEBP],
+                it[ImageTable.hasJPG],
+                it[ImageTable.hasPNG],
+                it[ImageTable.externalURL],
+                it[ImageTable.type]
+            )
+        }
+}
 
 fun Route.media() {
     post("/media/list") {
@@ -46,9 +79,9 @@ fun Route.media() {
     post("/media/images") {
         val form = call.receiveParameters()
         val token = form["token"]
-        if (!checkToken(token, call)) return@post
+        val user = checkTokenUser(token, call) ?: return@post
 
-        call.respond(HttpStatusCode.OK, transaction { ImageTable.query { selectAll().toList() } })
+        call.respond(HttpStatusCode.OK, transaction { queryPrioritizedImages(user.GUID) })
     }
 
     post("/media/schedules") {
