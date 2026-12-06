@@ -79,6 +79,10 @@ fun main() {
                 host = UnifiedConfig.current.apiConfig.serveHost()
                 port = UnifiedConfig.current.apiConfig.servePort
             }
+            // WatchRoute sets X-Accel-Buffering: no, so downstream backpressure stalls reach Netty directly;
+            // Ktor's default 10s WriteTimeoutHandler drops active streams during low-bitrate cache pauses.
+            responseWriteTimeoutSeconds = 120
+            tcpKeepAlive = true
             channelPipelineConfig = {
                 if (get("http1") != null) {
                     addBefore("http1", "watchTrafficTracker", WatchTrafficHandler(recordTraffic = !useNginxTraffic))
